@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+    output: "standalone",
     webpack: (config, { isServer }) => {
         if (!isServer) {
             // Polyfill/fallback for Node.js modules used by xlsx, pizzip, etc.

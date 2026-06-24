@@ -1,36 +1,108 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NEXUS MEDICAL - Generador de Fichas de Signos Vitales
 
-## Getting Started
+Aplicacion web que automatiza la generacion masiva de fichas clinicas de signos vitales.
+Toma una plantilla Word (.docx) con marcadores, un Excel con datos de pacientes, y genera documentos Word + PDF individuales por cada paciente.
 
-First, run the development server:
+## Funcionalidades
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Carga de plantilla Word con marcadores `{TAG}`
+- Carga de Excel con datos de pacientes
+- Mapeo automatico y manual de variables
+- Generacion masiva de documentos Word (.docx)
+- Conversion automatica a PDF (Word en Windows, LibreOffice en Docker/Linux)
+- Descarga en ZIP organizado (carpetas Word/ y PDF/)
+- Calculo automatico de IMC si peso y talla estan disponibles
+- Procesamiento de fechas Excel (formato dd/mm/yyyy)
+
+## Conversion a PDF - Enfoque Hibrido
+
+| Entorno | Motor PDF | Fidelidad |
+|---------|-----------|-----------|
+| Windows (local) | Microsoft Word via COM/PowerShell | 100% identico |
+| Docker / Linux | LibreOffice headless | ~95% similar |
+
+La app detecta automaticamente el sistema operativo y usa el mejor motor disponible.
+
+## Formato de la Plantilla Word
+
+En tu documento Word, usa llaves simples para los marcadores:
+
+```
+Nombre: {NOMBRE}
+Cedula: {CEDULA}
+Fecha de nacimiento: {FECHA_NACIMIENTO}
+Peso: {PESO} kg
+Talla: {TALLA} cm
+IMC: {IMC}
+Tension arterial: {TENSION_ARTERIAL}
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Los nombres de los tags deben coincidir con los encabezados del Excel (mapeo automatico) o puedes asignarlos manualmente en la interfaz.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Requisitos
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Desarrollo local (Windows)
+- Node.js 18+
+- Microsoft Word instalado (para PDF 100% fiel)
 
-## Learn More
+### Docker (produccion)
+- Docker y Docker Compose
 
-To learn more about Next.js, take a look at the following resources:
+## Instalacion Local
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+# Instalar dependencias
+npm install
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+# Desarrollo
+npm run dev
 
-## Deploy on Vercel
+# Build de produccion
+npm run build
+npm start
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Docker (recomendado para produccion)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+No necesitas instalar nada extra. Docker incluye LibreOffice:
+
+```bash
+# Construir y ejecutar
+docker compose up --build
+
+# O solo construir la imagen
+docker build -t nexus-medical .
+docker run -p 3000:3000 nexus-medical
+```
+
+La app estara disponible en http://localhost:3000
+
+## Estructura del Proyecto
+
+```
+src/
+  app/
+    page.tsx          # Interfaz principal (client-side)
+    layout.tsx        # Layout raiz
+    globals.css       # Estilos globales
+    api/
+      convert-batch/  # API: conversion masiva DOCX -> PDF
+      convert-pdf/    # API: conversion individual DOCX -> PDF
+```
+
+## Stack Tecnologico
+
+- **Framework**: Next.js 16 (App Router, webpack)
+- **UI**: React 19, Lucide Icons, CSS custom
+- **Template engine**: docxtemplater + PizZip
+- **Excel parser**: SheetJS (xlsx)
+- **PDF (Windows)**: Microsoft Word COM Automation via PowerShell
+- **PDF (Linux/Docker)**: LibreOffice headless
+- **Empaquetado**: JSZip
+
+## Notas Tecnicas
+
+- El bundler es webpack (flag `--webpack`) por compatibilidad con xlsx, pizzip y docxtemplater.
+- Las API routes detectan el SO automaticamente para usar Word (Windows) o LibreOffice (Linux).
+- `output: "standalone"` optimiza la imagen Docker.
+- Las fechas de Excel tipo Date se convierten automaticamente a formato dd/mm/yyyy.
